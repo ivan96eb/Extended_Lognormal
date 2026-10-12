@@ -49,6 +49,7 @@ def plot_histograms(
     lin_range=(-1, 2),
     n_log=100,
     n_lin=200,
+    log_percentile=99.999,
 ):
     """
     One-point distribution of the data against the mocks, one column per bin.
@@ -58,7 +59,8 @@ def plot_histograms(
     N      G_N model (only for the label)
     titles list of Nbins strings, one per column (optional)
 
-    Top row: log scale over the full range. Bottom row: linear scale over lin_range. The dashed line is the mean
+    Top row: log scale from lin_range[0] up to the log_percentile percentile (the larger of the data's and the mocks'
+    average, so a few extreme pixels don't stretch the axis). Bottom row: linear scale over lin_range. The dashed line is the mean
     histogram of the mocks and the band is their +-1 sigma scatter. Returns the figure.
     """
     n_mocks, n_bins = mocks.shape[:2]
@@ -66,7 +68,10 @@ def plot_histograms(
         2, n_bins, figsize=(8 * n_bins, 11), layout="constrained", squeeze=False
     )
     for i in range(n_bins):
-        hi_log = max(data[i].max(), mocks[:, i].max())
+        hi_log = max(
+            np.percentile(data[i], log_percentile),
+            np.mean([np.percentile(m, log_percentile) for m in mocks[:, i]]),
+        )
         for row, (nb, scale, (lo, hi)) in enumerate(
             ((n_log, "log", (lin_range[0], hi_log)), (n_lin, "linear", lin_range))
         ):
