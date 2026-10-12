@@ -87,7 +87,7 @@ def _compute_kernel(nside, lmax, lmax_in, verbose):
     for M in range(lmax_in + 1):
         lam_M = _legendre_rings(M, lmax_in, cos_t, log_sin_t)  # rows L = M .. lmax_in
         for sgn in (1,) if M == 0 else (1, -1):
-            for m in range(min(lmax, lmax_in) + 1):
+            for m in range(lmax + 1):
                 d = sgn * M - m
                 if d % 4:
                     continue
@@ -112,16 +112,25 @@ def aliasing_kernel(
     Exact measurement kernel K (lmax + 1, lmax_in + 1) of `transforms.map2alm` at this nside and lmax (default
     3 nside - 1): an isotropic field with spectrum C_L (L <= lmax_in), sampled at the pixel centres, is measured as
     <C_hat_l> = K @ C. Includes the in-band response and the aliasing from L > lmax. Cached (compressed) in an .npz in the package's cache/ folder.
+    Each entry K[l, L] depends only on l, L and the grid, so a cached kernel with larger lmax and lmax_in at the same nside is
+    reused and cut down (exact).
     """
     lmax = 3 * nside - 1 if lmax is None else lmax
-    cache = Path(
-        cache
-        or Path(__file__).parent
-        / "cache"
-        / f"aliasing_kernel_nside{nside}_lmax{lmax}_in{lmax_in}.npz"
-    )
+    if cache is None:
+        cache_dir = Path(__file__).parent / "cache"
+        cached = []
+        for p in cache_dir.glob(f"aliasing_kernel_nside{nside}_lmax*_in*.npz"):
+            cached_lmax, cached_lmax_in = p.stem.split("_lmax")[1].split("_in")
+            if int(cached_lmax) >= lmax and int(cached_lmax_in) >= lmax_in:
+                cached.append((int(cached_lmax) * int(cached_lmax_in), p))
+        cache = (
+            min(cached)[1]
+            if cached
+            else cache_dir / f"aliasing_kernel_nside{nside}_lmax{lmax}_in{lmax_in}.npz"
+        )
+    cache = Path(cache)
     if cache.exists():
-        return np.load(cache)["K"]
+        return np.load(cache)["K"][: lmax + 1, : lmax_in + 1]
     K = _compute_kernel(nside, lmax, lmax_in, verbose)
     cache.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(cache, K=K)

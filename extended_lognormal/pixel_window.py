@@ -90,15 +90,23 @@ def pixel_window(nside=256, lmax=3 * 1024 - 1, smooth=321, cache=None, **kwargs)
     """
     W(l) for l = 0 .. lmax, such that C_pix = W^2 * C (same convention as healpy's pixwin and the old pixwin_256.npy).
     Cosmology independent, so the raw measurement of W^2 is cached on disk (in the package's cache/ folder) (first call takes about 20 s per
-    realization). `smooth` is the window length (odd, in multipoles) of a cubic Savitzky-Golay filter applied to W^2 before the
+    realization). A cached measurement to a higher lmax at the same nside is reused: the measured W^2(l) does not depend on the band
+    limit of the test field, so it is smoothed at its full length and then cut to lmax (smoothing first keeps the filter centred at l = lmax). `smooth` is the window length (odd, in multipoles) of a cubic Savitzky-Golay filter applied to W^2 before the
     square root, to beat down its noise (the window is smooth; with 20 realizations the l-to-l scatter in W^2 is
     about 0.001 above l = 500, which is ~10% of W^2 above l = 1500). 321 leaves ~8% of that scatter and, unlike a
     running mean of the same width, does not bias the steep part of the curve. smooth=0 returns the raw measurement. Extra kwargs go to measure_pixel_window.
     """
-    cache = Path(
-        cache
-        or Path(__file__).parent / "cache" / f"pixel_window_nside{nside}_lmax{lmax}.npz"
-    )
+    if cache is None:
+        cache_dir = Path(__file__).parent / "cache"
+        cached = sorted(
+            (int(p.stem.rsplit("lmax", 1)[1]), p)
+            for p in cache_dir.glob(f"pixel_window_nside{nside}_lmax*.npz")
+        )
+        cache = next(
+            (p for cached_lmax, p in cached if cached_lmax >= lmax),
+            cache_dir / f"pixel_window_nside{nside}_lmax{lmax}.npz",
+        )
+    cache = Path(cache)
     if cache.exists():
         raw = np.load(cache)["w2"]
     else:
@@ -110,4 +118,4 @@ def pixel_window(nside=256, lmax=3 * 1024 - 1, smooth=321, cache=None, **kwargs)
         if smooth
         else raw
     )
-    return np.sqrt(np.maximum(w2, 0.0))
+    return np.sqrt(np.maximum(w2[: lmax + 1], 0.0))
