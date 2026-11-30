@@ -43,6 +43,53 @@ def build_lookup_table(n, params_i,params_j, xi_g_values, pre,nnodes=20):
         results.append(result)
     return np.array(results)
 
+def G3_coefficients(params_i, params_j):
+    """
+    Writing G3 as  kappa = beta * (exp(a x - a^2/2) - 1) + gamma x,
+    with beta = 1/(1+c) and gamma = b/(1+c), the NL correlation function is
+        xi_NG = beta_i beta_j (exp(a_i a_j xi_G) - 1)
+                + xi_G (gamma_i gamma_j + a_j beta_j gamma_i + a_i beta_i gamma_j)
+    Returns (beta_i beta_j, a_i a_j, linear coefficient).
+    """
+    a_i, b_i, c_i = params_i
+    a_j, b_j, c_j = params_j
+    beta_i, beta_j   = 1/(1+c_i), 1/(1+c_j)
+    gamma_i, gamma_j = b_i*beta_i, b_j*beta_j
+    lin = gamma_i*gamma_j + a_j*beta_j*gamma_i + a_i*beta_i*gamma_j
+    return beta_i*beta_j, a_i*a_j, lin
+
+def F_G3(xi_g, amp, aa, lin):
+    """
+    Closed-form xi_NG(xi_G) for G3 and its derivative wrt xi_G.
+    """
+    e = np.exp(aa*xi_g)
+    return amp*(e - 1) + lin*xi_g, amp*aa*e + lin
+
+def invert_F_G3(xi_NG, params_i, params_j, tol=1e-14, max_iter=100):
+    """
+    Solves xi_NG = F_G3(xi_G) for xi_G with Newton's method.
+    For a_i a_j > 0 and a non-negative linear coefficient, F_G3 is increasing
+    and convex on the whole real line, so the root is unique and Newton started
+    at xi_G = 1 converges (monotonically after at most one step).
+    Targets outside [F(-1), F(1)] give |xi_G| > 1 and are NOT clipped: this
+    happens when cl_NG holds more ell than the variance constraint of the fit
+    (e.g. cl up to 7*Nside/2 with the constraint up to 3*Nside), and the old
+    lookup table extrapolated there as well. Clipping would distort cl_G.
+    Returns None if the parameters are outside that regime.
+    """
+    amp, aa, lin = G3_coefficients(params_i, params_j)
+    if not (amp > 0 and aa > 0 and lin >= 0):
+        return None
+    target = np.asarray(xi_NG, dtype=float)
+    xi_g   = np.ones_like(target)
+    for _ in range(max_iter):
+        F, dF = F_G3(xi_g, amp, aa, lin)
+        step  = (F - target) / dF
+        xi_g  = xi_g - step
+        if np.max(np.abs(step)) < tol:
+            break
+    return xi_g
+
 
 def C_NG_to_C_G(cl_NG, fitted_params, N_bins, N, 
                           xig_grid_size=75, quad_order=3, Nnodes=16, 
@@ -62,12 +109,14 @@ def C_NG_to_C_G(cl_NG, fitted_params, N_bins, N,
     N : int
         Parameter for Gn function
     xig_grid_size : int, optional
-        Number of points in xi_g interpolation grid (default: 75)
+        Number of points in xi_g interpolation grid (default: 75).
+        Only used for the lookup table (not for N = '2', nor N = '3' with a, b, c > 0)
     quad_order : int, optional
         Gauss-Legendre quadrature order multiplier (default: 3)
         Total points = quad_order * lmax
     Nnodes : int, optional
-        Number of Gauss-Hermite nodes for F integral (default: 16)
+        Number of Gauss-Hermite nodes for F integral (default: 16).
+        Only used for the lookup table
     n_jobs : int, optional
         Number of parallel jobs. -1 uses all cores (default: 4)
     v : int, optional
@@ -106,13 +155,18 @@ def C_NG_to_C_G(cl_NG, fitted_params, N_bins, N,
         xi_NG = np.sum(arg, axis=0) / (4*np.pi)
         
         # xi_NG -> xi_G
-        # Only in the case N = 2 we have an analitycal relation.
-        # In the other cases, we have to build lookup table.
+        # N = 2: analytical relation.
+        # N = 3: closed-form xi_NG(xi_G), inverted with Newton's method
+        #        (falls back to the lookup table outside its regime).
+        # Other cases: lookup table.
+        xi_G = None
         if N == '2':
             alpha_i, beta_i = params_i
             alpha_j, beta_j = params_j
             xi_G = np.log(1 + xi_NG / (beta_i * beta_j)) / (alpha_i * alpha_j)
-        else:
+        elif N == '3':
+            xi_G = invert_F_G3(xi_NG, params_i, params_j)
+        if xi_G is None:
             F_values = build_lookup_table(N, params_i, params_j, xi_g_grid, pre, Nnodes)
             F_to_xi_g = interp1d(F_values, xi_g_grid, kind='linear',
                                 fill_value='extrapolate')
