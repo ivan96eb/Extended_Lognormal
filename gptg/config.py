@@ -18,4 +18,5 @@ SIM_DIR    = '/spiff/ssarnabo/GowerStSims/'                                    #
 COSMO_PATH = '/spiff/ssarnabo/GowerStSims/IvanData/GowerStCosmoPars.npy'       # row ID-1: (Omega_m, sigma8, w, omega_b, h, n_s, m_nu)
 NZ_PATH    = '/spiff/ivanespinoza/KaRMMa_data/source_distributions/desy3/'     # source_bin{1..4}.npy, each (z, n(z))
 BIAS_PATH  = '/spiff/ivanespinoza/KaRMMa_data/photo_z_derivatives/bias.npy'    # sim / theory ratio of the 'halofit_bias' theory only
+CORRECTION_PATH = '/spiff/ivanespinoza/KaRMMa_data/cl_correction/hmcode_correction.npz'   # b(ell; theta) of 'hmcode_corrected' (cl_correction.ipynb, step 8)
 PW_PATH    = '/spiff/ivanespinoza/KaRMMa_data/pixel_window_functions/pixwin_Nside_256.npy'   # pixel window W_ell, Nside 1024 -> 256

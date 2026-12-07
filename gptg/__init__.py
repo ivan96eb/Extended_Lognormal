@@ -7,7 +7,8 @@ Modules
     config        paths of the inputs on /spiff
     nz            source n(z) and photo-z shifts
     sims          Gower St sims: shells loaded once, kappa_hr(Delta z), fit target and kappa_lp_pix
-    theory        theory C_ell of kappa: 'halofit_bias' (current training data) or 'hmcode_kappa'
+    theory        theory C_ell of kappa: 'halofit_bias' (current training data), 'hmcode_kappa', or
+                  'hmcode_corrected' (HMcode x per-cosmology correction from cl_correction.ipynb)
     g3           the G3 transform, its variance constraint and the fit to a kappa map
     cl_transform  C_ell of kappa -> C_ell of the Gaussian field (via the correlation functions)
     mocks         the forward model: cl_G + G3 params -> low-passed, pixel-window-convolved kappa mocks
