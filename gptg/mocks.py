@@ -14,8 +14,7 @@ The forward model: Gaussian C_ell + G3 params -> mock kappa maps, as in KaRMMa.
   Nside, and the power that pixel averaging folds back to ell <= l_lp from ell' > 3 Nside. The forward model
   cannot make the second one itself (y stops at gen_lmax = 3 Nside - 1), and healpy's hp.pixwin (pixelization
   only) leaves the mocks 4.6-7.8% low at ell 400-512 (1.8-2.7% at 300-400) vs kappa_lp_pix. The empirical
-  window cuts that to -1.2..+1.7% (<= 0.6% below ell 400), the rest depending on cosmology (9 sims checked;
-  pixwin_check.ipynb for the healpy convention).
+  window cuts that to -1.2..+1.7% (<= 0.6% below ell 400), the rest depending on cosmology (9 sims checked).
 
 Contents
     generate_xlm      white x_lm for all bins
