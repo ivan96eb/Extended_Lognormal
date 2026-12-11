@@ -9,8 +9,11 @@ contrast of the lightcone shells,
 so changing n(z) (e.g. a photo-z shift) only changes the weights W, and the shells are loaded once.
 
 From kappa_hr, at Nside 256:
-    fit_target     band-limited to 3*Nside - 1 and evaluated at Nside 256 (no pixel averaging);
-                   the G3 fit of the old-approach route is done on this map.
+    fit_target     band-limited to 3*Nside - 1, divided by healpy's Nside-1024 pixel window, and evaluated at
+                   Nside 256 (no pixel averaging); the G3 fit of the old-approach route is done on this map.
+                   Dividing out W_1024 makes it the window-free field that G3(y) stands for in the forward model,
+                   so its variance is the one of the variance constraint (theory C_ell, ell <= 3*Nside - 1;
+                   without it the fit target is ~1.4% lower in every bin). Same window as the C_ell correction b.
     kappa_lp_pix   ud_grade to Nside 256 (pixel averaging, i.e. the pixel window), then low-passed to
                    ell <= 2*Nside; this is what the mocks are calibrated against.
 
@@ -142,8 +145,13 @@ class GowerStSim:
 
 
 def fit_target(kappa_hr, nside=256, lmax=3*256 - 1):
-    """kappa_hr band-limited to lmax and evaluated at nside (the old route's G3 fit target)."""
-    return hp.alm2map(hp.map2alm(kappa_hr, lmax=lmax, use_pixel_weights=True), nside, lmax=lmax)
+    """
+    kappa_hr band-limited to lmax, divided by healpy's pixel window of kappa_hr's own Nside (1024), and evaluated
+    at nside: the old route's G3 fit target, i.e. the window-free field up to lmax (see the module docstring).
+    """
+    alm = hp.map2alm(kappa_hr, lmax=lmax, use_pixel_weights=True)
+    alm = hp.almxfl(alm, 1 / hp.pixwin(hp.npix2nside(len(kappa_hr)), lmax=lmax))
+    return hp.alm2map(alm, nside, lmax=lmax)
 
 
 def kappa_lp_pix(kappa_hr, nside=256, l_lp=2*256):

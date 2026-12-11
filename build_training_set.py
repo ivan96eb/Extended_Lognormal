@@ -7,7 +7,7 @@ Per ID this writes
     <outdir>/cosmo_{ID:03d}.npz          Taylor coefficients, calibration, cosmology, metadata
     <outdir>/plots/PDF_lin/<ID>.png      kappa PDF (linear y), kappa_lp_pix vs mocks, with residuals
     <outdir>/plots/PDF_log/<ID>.png      same, log y
-    <outdir>/plots/Cls/<ID>.png          auto/cross C_ell of the mocks vs their target (theory C_ell x pixel window^2)
+    <outdir>/plots/Cls/<ID>.png          auto/cross C_ell of the mocks vs theory C_ell x effective window^2
 The mocks of the plots use the calibrated params_fid and cl_G_fid at Delta z = 0.
 'stack' concatenates all per-ID files into the single file KaRMMa reads.
 
@@ -36,7 +36,7 @@ from gptg.training import SimModel
 from gptg.calibrate import Calibrator, N_CAL, CAL_SEED, CAL_PROBS
 from gptg.taylor import taylor_coefficients
 from gptg.g3 import g3_params
-from gptg.mocks import mock
+from gptg.mocks import mock, pixel_window
 from gptg.plots import plot_pdf, plot_cls
 
 warnings.filterwarnings('ignore', category=IntegrationWarning)   # shell integrals of the lensing kernel
@@ -44,7 +44,7 @@ warnings.filterwarnings('ignore', category=IntegrationWarning)   # shell integra
 # Route settings (N_BINS, NSIDE, GEN_LMAX, L_LP, ELLMAX, FIT_WEIGHTS, EPSILON, EPS_HESS, THEORY_MODEL): gptg/config.py
 N_MOCKS    = 20                  # mocks per diagnostic plot
 N_COSMO    = 192                 # Gower St IDs 1..192 (fixed m_nu)
-OUTPUT_DIR = '/spiff/ivanespinoza/KaRMMa_data/photo_z_derivatives/training_data_G3_old_weighted/'
+OUTPUT_DIR = '/spiff/ivanespinoza/KaRMMa_data/photo_z_derivatives/training_data_G3_hmcode_corrected/'   # older sets: training_data_G3_old_weighted/ etc.
 
 PLOT_NAMES = ['PDF_lin', 'PDF_log', 'Cls']
 COSMO_PARAM_NAMES_RAW = ['Omega_m', 'sigma_8', 'w', 'Omega_b_h2', 'h', 'n_s', 'm_nu']
@@ -68,7 +68,7 @@ def theta_S8(cosmo_raw):
 def make_plots(ID, theta, params_fid, cl_G_fid, cl_NG, kappa_lp, pixwin, outdir):
     np.random.seed(ID)
     k_mocks   = np.array([mock(cl_G_fid, params_fid, NSIDE, GEN_LMAX, L_LP, pixwin) for _ in range(N_MOCKS)])
-    cl_target = cl_NG[:, :, :L_LP + 1] * pixwin[:L_LP + 1]**2    # what the mocks should have after the low-pass
+    cl_target = cl_NG[:, :, :L_LP + 1] * pixwin[:L_LP + 1]**2    # effective window: pixelization + the sims' aliasing
     title = (f'ID {ID}:  $\\Omega_m$={theta[0]:.3f}, $S_8$={theta[1]:.3f}, '
              f'$w$={theta[2]:.3f}, $\\omega_b$={theta[3]:.4f}, $h$={theta[4]:.3f}, $n_s$={theta[5]:.3f}')
     label = f'KaRMMa mocks, calibrated fit, low-passed to $\\ell \\leq {L_LP}$'
@@ -130,7 +130,8 @@ def process_one(ID, nz, pixwin, calibrator, outdir, theory_model):
             N_fit                 = '3',
             fit_weights           = str(FIT_WEIGHTS),
             theory_model          = theory_model,
-            forward_model         = 'old: weighted G3 fit to fit_target(kappa_hr) + calibration of the low-passed mocks against '
+            pixel_window          = f'empirical effective window (pixelization + aliasing): {PW_PATH}',
+            forward_model         = 'old: weighted G3 fit to fit_target(kappa_hr) (W_1024 healpy divided out) + calibration of the low-passed mocks against '
                                     'kappa_lp_pix; cl_NG up to 7*Nside/2-1 (constraint ell < 3*Nside), cl_G truncated to ell < 3*Nside',
         )
 
@@ -147,7 +148,7 @@ def main(ids, outdir, theory_model):
                  f'epsilon={EPSILON}, epsilon_hess={EPS_HESS}')
 
     nz         = load_nz(N_BINS)
-    pixwin     = np.load(PW_PATH)
+    pixwin     = pixel_window(NSIDE, GEN_LMAX)                   # empirical effective W_ell (gptg.mocks.pixel_window)
     calibrator = Calibrator(pixwin, NSIDE, GEN_LMAX, L_LP)
 
     done, skipped, failed = 0, 0, []

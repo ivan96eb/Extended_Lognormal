@@ -6,6 +6,7 @@ Diagnostic plots of the mocks.
     plot_cls : all auto / cross C_ell, mocks vs their TARGET (the theory C_ell that was Gaussianized, times
                the pixel window squared). Question: do the mocks have the C_ell they were built for?
                Whether the theory matches the sims is a separate question (theory_cl_vs_sims.ipynb).
+               The window is the empirical effective one (pixelization + the sims' aliasing from ell' > 3 Nside).
 
     k_mocks = np.array([mocks.mock(cl_G, params, nside, gen_lmax, l_lp, pixwin) for _ in range(20)])
     plot_pdf(kappa_lp, k_mocks, logscale=False, title=..., fname=...)

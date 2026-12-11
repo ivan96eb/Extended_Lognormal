@@ -9,12 +9,20 @@ The forward model: Gaussian C_ell + G3 params -> mock kappa maps, as in KaRMMa.
   factor of cl_G per ell, so <y_lm y*_lm> = cl_G and the y maps have unit variance if cl_G does.
 - The last step low-passes kappa to l_lp (= 2 Nside) and applies the pixel window: the mock is then
   comparable with the sims' kappa_lp_pix.
+- The pixel window is an EFFECTIVE window, measured (pixel_window below; config.PW_PATH): a_lm factor, so
+  C_ell^mock = W_ell^2 C_ell. It covers two things the sims' kappa_lp_pix contains: the pixel average at
+  Nside, and the power that pixel averaging folds back to ell <= l_lp from ell' > 3 Nside. The forward model
+  cannot make the second one itself (y stops at gen_lmax = 3 Nside - 1), and healpy's hp.pixwin (pixelization
+  only) leaves the mocks 4.6-7.8% low at ell 400-512 (1.8-2.7% at 300-400) vs kappa_lp_pix. The empirical
+  window cuts that to -1.2..+1.7% (<= 0.6% below ell 400), the rest depending on cosmology (9 sims checked;
+  pixwin_check.ipynb for the healpy convention).
 
 Contents
     generate_xlm      white x_lm for all bins
     correlate         x_lm -> y_lm for a given cl_G
     y_maps            cl_G -> y maps (draws x_lm if none given)
     kappa_maps        y maps -> G3(y) per bin
+    pixel_window      W_ell of the mocks: the empirical effective window (pixelization + aliasing)
     pixwin_filter     pixel window evaluated at each alm index up to l_lp
     lowpass_pixwin    kappa map -> low-passed, pixel-window-convolved kappa map
     mock              all of the above: cl_G, params -> kappa mocks
@@ -24,6 +32,7 @@ Same output as fitter.mocker.get_y_maps + get_kappa_pixwin for the same np.rando
 import numpy as np
 import healpy as hp
 from .g3 import G3
+from .config import PW_PATH
 
 
 def generate_xlm(n_bins, lmax):
@@ -66,6 +75,17 @@ def y_maps(cl_G, nside, gen_lmax, xlm=None):
 def kappa_maps(y, params):
     """kappa_i = G3(y_i | params_i) for each bin."""
     return np.array([G3(y[i], params[i]) for i in range(len(y))])
+
+
+def pixel_window(nside, lmax, path=PW_PATH):
+    """
+    W_ell, ell = 0 .. lmax, the mocks apply at nside: the empirical effective window in path (a_lm level;
+    pixelization + aliasing from ell' > 3 nside, see the module docstring). Not healpy's hp.pixwin.
+    """
+    w = np.load(path)
+    if len(w) != 3 * nside or lmax >= len(w):
+        raise ValueError(f'{path} has {len(w)} multipoles: not a window for Nside {nside} up to lmax {lmax}')
+    return w[:lmax + 1]
 
 
 def pixwin_filter(pixwin, l_lp):
