@@ -17,7 +17,8 @@ their second-order Taylor expansion in Delta z.
 | `build_training_set.py` | Runs every sim through the route and stacks the result into the file KaRMMa reads. |
 | `single_sim.ipynb` | One sim through exactly what the builder does, step by step, with plots. Re-run it after any change to `gptg/` or `config.py`, before rebuilding all sims. |
 | `make_pixel_window.py` | Makes the empirical effective pixel window the mocks apply (pixelization + aliasing). |
-| `cl_correction.ipynb`, `cl_correction_emulator.py` | The per-cosmology correction b(ell; theta) of the HMcode2020 C_ell (theory `'hmcode_corrected'`). |
+| `cl_correction.ipynb` | The study behind the per-cosmology correction b(ell; theta) of the HMcode2020 C_ell (theory `'hmcode_corrected'`). |
+| `make_cl_correction.py` | Remakes that correction's file from the sims (spectra cached per sim; training in `gptg.cl_correction`). Never overwrites the file in use. |
 | `theory_cl_vs_sims.ipynb` | Theory C_ell (halofit, HMcode2020) against the C_ell measured on the sims. |
 | `make_coverage_data_nolowpass.py`, `make_coverage_data_lowpass_after.py` | Data for KaRMMa coverage tests (shear without low-pass; low-pass after noise and mask) and their run folders. |
 | `archive/` | Code that made input files still in use (old window, sim C_ell, `bias.npy`). Not maintained; see `archive/README.md`. |
@@ -36,6 +37,7 @@ python build_training_set.py                  # all sims; safe to re-run, skips 
 python build_training_set.py --ids 44 107     # a subset
 python build_training_set.py stack            # after all sims are done: the single file KaRMMa reads
 python make_pixel_window.py --nside 256       # a new window; never overwrites the one in use
+python make_cl_correction.py                  # a new C_ell correction (~70 min); never overwrites the one in use
 ```
 
 Theory C_ell: `'hmcode_corrected'` is the default (`gptg/config.py`, `THEORY_MODEL`); `'halofit_bias'` is kept to

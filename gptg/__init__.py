@@ -10,6 +10,8 @@ Modules
     theory        theory C_ell of kappa: 'hmcode_corrected' (the default, config.THEORY_MODEL: HMcode x
                   per-cosmology correction from cl_correction.ipynb), 'hmcode_kappa', or 'halofit_bias'
                   (legacy: the theory of the older training sets)
+    cl_correction the correction b(ell; theta) of 'hmcode_corrected': training (train_cl_correction) and
+                  evaluation (ClCorrection); make_cl_correction.py (repo root) remakes its file
     g3            the G3 transform, its variance constraint and the fit to a kappa map
     cl_transform  C_ell of kappa -> C_ell of the Gaussian field (via the correlation functions)
     mocks         the forward model: cl_G + G3 params -> low-passed, pixel-window-convolved kappa mocks

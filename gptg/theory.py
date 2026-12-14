@@ -23,12 +23,11 @@ ratio of that theory, so it is never applied to another one.
                     (cl_correction.ipynb, step 7: it does not depend on Delta z).
 
 theory_cl_vs_sims.ipynb compares 'halofit_bias' and 'hmcode_kappa' with the sims; cl_correction.ipynb
-builds and checks the correction.
+builds and checks the correction; make_cl_correction.py remakes its file (training code: gptg.cl_correction).
 """
-from itertools import combinations_with_replacement
-
 import numpy as np
 import pyccl
+from .cl_correction import ClCorrection
 from .config import BIAS_PATH, CORRECTION_PATH, THEORY_MODEL
 from .nz import shift_nz_all
 from .sims import ccl_cosmology
@@ -61,24 +60,15 @@ def kappa_tracer(cosmo, n):
 
 def correction(cosmo_params, path=CORRECTION_PATH):
     """
-    b_ii(ell) of the 'hmcode_corrected' model, (n_bins, ellmax + 1) with the file's ellmax. Evaluated as in
-    cl_correction.ipynb (and cl_correction_emulator.ClCorrection): theta = (Omega_m, S8, w, omega_b, h, n_s),
-    standardized -> quadratic features -> amplitudes of the principal components -> log b at the band
-    centres -> linear interpolation in log ell (constant beyond the first / last centre); b = 1 below l_min.
+    b_ii(ell) of the 'hmcode_corrected' model, (n_bins, ellmax + 1) with the file's ellmax: the trained
+    gptg.cl_correction.ClCorrection saved at path (made by make_cl_correction.py, or cl_correction.ipynb step 8),
+    evaluated at theta = (Omega_m, S8, w, omega_b, h, n_s): standardized -> quadratic features -> amplitudes of
+    the principal components -> log b at the band centres -> linear interpolation in log ell (constant beyond
+    the first / last centre); b = 1 below l_min.
     """
     Omega_m, sigma8, w, omega_b, h, n_s = cosmo_params[:6]
-    with np.load(path) as f:
-        d = {k: f[k] for k in f.files}
     theta = np.array([Omega_m, sigma8 * np.sqrt(Omega_m / 0.3), w, omega_b, h, n_s])
-    z     = (theta - d['theta_mean']) / d['theta_std']
-    feats = np.r_[1., z, [z[a] * z[b] for a, b in combinations_with_replacement(range(len(z)), 2)]]
-    log_band = ((feats @ d['coef']) @ d['components']).reshape(d['mean'].shape) * d['sigma'] + d['mean']
-    ell   = np.arange(int(d['ellmax']) + 1)
-    hi    = ell >= int(d['l_min'])
-    log_b = np.zeros((len(log_band), len(ell)))
-    for i in range(len(log_band)):
-        log_b[i, hi] = np.interp(np.log(ell[hi]), np.log(d['ell_centres']), log_band[i])
-    return np.exp(log_b)
+    return ClCorrection.load(path).auto(theta)
 
 
 def apply_bias(cl, bias):

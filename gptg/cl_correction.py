@@ -30,19 +30,19 @@ simulations (4 tomographic bins, Nside 1024, ellmax = 895) with theta = (Omega_m
 There, for ell >= 100, the corrected sim/theory ratio has mean within +-0.1-0.2% of 1 and a scatter over
 sims of 0.5-1.3% (about twice the Gaussian noise of one sim, i.e. the sims' own sample variance).
 
+Training data and the file in use: make_cl_correction.py (repo root) computes C_sim and C_th for every sim with
+gptg and calls train_cl_correction; cl_correction.ipynb is the study that chose the defaults. The file in use is
+config.CORRECTION_PATH, read by gptg.theory.correction (theory model 'hmcode_corrected') through ClCorrection.
+
 Usage:
-    from cl_correction_emulator import train_cl_correction, ClCorrection
+    from gptg.cl_correction import train_cl_correction, ClCorrection
     corr = train_cl_correction('cl_theory.npy', 'cl_sims.npy', healpy.pixwin(1024), theta)
     b    = corr(theta_new)             # (n_bins, n_bins, ellmax + 1); or (m, n_bins, n_bins, ellmax + 1)
     cl_corrected = cl_theory_new * b
     corr.save('cl_correction.npz');  corr = ClCorrection.load('cl_correction.npz')
 
-or from the command line (pixwin.npy e.g. from np.save('pixwin.npy', healpy.pixwin(1024))):
-    python cl_correction_emulator.py cl_theory.npy cl_sims.npy pixwin.npy theta.npy --out cl_correction.npz
-
 Requires numpy and scipy (>= 1.8, for BSpline.design_matrix).
 """
-import argparse
 import os
 from itertools import combinations_with_replacement
 
@@ -204,19 +204,3 @@ def train_cl_correction(theory_cl, sim_cl, pixwin, theta, l_min=20, n_bands=24, 
                 f'corrected {100*(cor[:, i].mean()-1):+.2f}/{100*cor[:, i].std():.2f}' for i in range(n_bins)))
     return corr
 
-
-if __name__ == '__main__':
-    p = argparse.ArgumentParser(description='Train the per-cosmology C_ell correction and save it to an .npz file.')
-    p.add_argument('theory_cl', help='.npy, (N_sims, n_bins, n_bins, ellmax + 1), theory C_ell')
-    p.add_argument('sim_cl',    help='.npy, same shape, C_ell of the simulations')
-    p.add_argument('pixwin',    help='.npy, pixel window of the simulated maps, e.g. healpy.pixwin(1024)')
-    p.add_argument('theta',     help='.npy, (N_sims, p), cosmological parameters of the simulations')
-    p.add_argument('--out', default='cl_correction.npz', help='where to save the trained correction')
-    p.add_argument('--l_min', type=int, default=20)
-    p.add_argument('--n_bands', type=int, default=24)
-    p.add_argument('--n_knots', type=int, default=4)
-    p.add_argument('--n_pc', type=int, default=2)
-    a = p.parse_args()
-    corr = train_cl_correction(a.theory_cl, a.sim_cl, a.pixwin, a.theta, a.l_min, a.n_bands, a.n_knots, a.n_pc)
-    corr.save(a.out)
-    print(f'saved to {a.out}; load with ClCorrection.load("{a.out}") and call it with a parameter vector')
