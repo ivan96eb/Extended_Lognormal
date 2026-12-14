@@ -51,6 +51,28 @@ python make_cl_correction.py                  # a new C_ell correction (~70 min)
 Theory C_ell: `'hmcode_corrected'` is the default (`gptg/config.py`, `THEORY_MODEL`); `'halofit_bias'` is kept to
 reproduce the older training sets.
 
+### From scratch
+
+Everything the training set needs, from the three external inputs only:
+
+0. Create the environment (`conda env create -f environment.yml`) and set `SIM_DIR`, `COSMO_PATH` and `NZ_PATH` in
+   `gptg/config.py`: every script reads them.
+1. `python make_pixel_window.py`: the window (Nside 256, ID 44, bin 1, seed 44; ~1 min, ~7 GB). It writes
+   `pixwin_Nside_256_id44_bin1_seed44.npy` in the folder of `PW_PATH` (or `--out`).
+2. `python make_cl_correction.py`: the C_ell correction (~70 min). It writes `hmcode_correction_remade.npz` in the
+   folder of `CORRECTION_PATH` (or `--out`). Independent of step 1 (the correction uses healpy's Nside-1024 window).
+3. Point `PW_PATH` and `CORRECTION_PATH` in `gptg/config.py` at the two new files. The scripts never overwrite the
+   files in use, so without this the builder reads the old ones.
+4. Optional, recommended: `single_sim.ipynb` on one ID (~5 min), to check the route end to end.
+5. `python build_training_set.py`: one file per sim (~4 min and 15 GB each, ~13 h for the 192 in sequence; safe to
+   re-run; 19 sims fail). The output folder is `OUTPUT_DIR` in `build_training_set.py`, or `--outdir`.
+6. `python build_training_set.py stack` (same `--outdir`): the single file KaRMMa reads.
+
+All steps are deterministic except the window (the original was drawn without a seed): a new window differs from
+`data/pixwin_Nside_256.npy` by <= 0.06% at ell <= 512, so the training set comes out very close to the current
+one, not identical. For the current set bit for bit, skip step 1 and point `PW_PATH` at `data/pixwin_Nside_256.npy`.
+The correction of step 2 agrees with `data/hmcode_correction.npz` to ~1e-8, so either can be used.
+
 ## The route
 
 1. kappa of each tomographic bin from the simulation's density shells (Born approximation, Nside 1024).
