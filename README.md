@@ -21,6 +21,8 @@ their second-order Taylor expansion in Delta z.
 | `make_cl_correction.py` | Remakes that correction's file from the sims (spectra cached per sim; training in `gptg.cl_correction`). Never overwrites the file in use. |
 | `theory_cl_vs_sims.ipynb` | Theory C_ell (halofit, HMcode2020) against the C_ell measured on the sims. |
 | `make_coverage_data_nolowpass.py`, `make_coverage_data_lowpass_after.py` | Data for KaRMMa coverage tests (shear without low-pass; low-pass after noise and mask) and their run folders. |
+| `data/` | Exact copies of the two derived inputs (pixel window, C_ell correction), with checksums and how to regenerate them; see `data/README.md`. |
+| `environment.yml` | The conda environment the training data were built with (exact versions and builds). |
 | `archive/` | Code that made input files still in use (old window, sim C_ell, `bias.npy`). Not maintained; see `archive/README.md`. |
 | `utils/emu_g3.py` | G3 parameter emulator. Temporary: it moves to the KaRMMa repository. |
 
@@ -29,8 +31,14 @@ their second-order Taylor expansion in Delta z.
 
 ## Usage
 
-Environment: `ccl-env-dev` (pyccl 3.2.1, healpy, numpy, scipy, h5py; torch for the emulator). The inputs (sims,
-n(z), pixel window, C_ell correction) are read from the `/spiff` paths in `gptg/config.py`.
+Environment: `ccl-env-dev` (pyccl 3.2.1, healpy, numpy, scipy, h5py; torch for the emulator); recreate it with
+`conda env create -f environment.yml`. The inputs (sims, n(z), pixel window, C_ell correction) are read from the
+`/spiff` paths in `gptg/config.py`.
+
+Reproducibility: the only external inputs are the Gower St sims (`SIM_DIR`), their cosmology table (`COSMO_PATH`)
+and the DES Y3 n(z) (`NZ_PATH`). The pixel window and the C_ell correction are derived from them; exact copies are
+in `data/`. With those and `environment.yml`, `build_training_set.py` reproduces the training set bit for bit
+(checked for ID 44).
 
 ```bash
 python build_training_set.py                  # all sims; safe to re-run, skips what is done
