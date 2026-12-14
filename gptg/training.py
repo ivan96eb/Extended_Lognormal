@@ -12,7 +12,7 @@ The mocks of this route (mocks.mock) are y up to gen_lmax, G3(y), then low-pass 
 window; the calibration makes their PDF match kappa_lp_pix at Delta z = 0, and the same delta is used
 at every Delta z.
 
-Same values as OldForwardModel in build_training_set_old_approach.py.
+Same values as OldForwardModel in build_training_set_old_approach.py (removed in ecdfe0a).
 """
 import numpy as np
 import healpy as hp

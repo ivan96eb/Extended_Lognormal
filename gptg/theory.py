@@ -5,7 +5,8 @@ A model is a choice of non-linear P(k), tracer and projection, together with the
 measured for it against the Gower St sims. A correction belongs to its model: it is the sim / theory
 ratio of that theory, so it is never applied to another one.
 
-    'halofit_bias'  what the current training data uses (same output as fitter.derivatives.cl_ccl with bias):
+    'halofit_bias'  legacy: the theory of the older training sets, e.g. training_data_G3_old_weighted (same output
+                    as fitter.derivatives.cl_ccl with bias):
                     CCL halofit; WeakLensingTracer, i.e. the shear ell factor, so C_ell is low by
                     (ell+2)(ell-1) / (ell(ell+1)) (33% at ell = 2, < 0.5% above ell = 20); Limber at all ell;
                     times bias.npy, the smoothed average over sims of C_sim / (C_theory W_ell^2), set to 1
@@ -15,7 +16,8 @@ ratio of that theory, so it is never applied to another one.
                     exact (non-Limber) projection at ell <= L_LIMBER for the auto spectra, as Limber times the
                     ratio exact / Limber at Delta z = 0; cross spectra keep Limber's correlation coefficient
                     (see Theory). No correction.
-    'hmcode_corrected'  'hmcode_kappa' times the per-cosmology correction b(ell; theta) of cl_correction.ipynb
+    'hmcode_corrected'  the default (config.THEORY_MODEL; training_data_G3_hmcode_corrected, which passed the
+                    coverage tests): 'hmcode_kappa' times the per-cosmology correction b(ell; theta) of cl_correction.ipynb
                     (saved by its step 8 to CORRECTION_PATH): b_ii smooth in ell, quadratic in the cosmology,
                     1 below ell = 20; cross spectra times sqrt(b_ii b_jj). The same b at every Delta z
                     (cl_correction.ipynb, step 7: it does not depend on Delta z).
@@ -27,7 +29,7 @@ from itertools import combinations_with_replacement
 
 import numpy as np
 import pyccl
-from .config import BIAS_PATH, CORRECTION_PATH
+from .config import BIAS_PATH, CORRECTION_PATH, THEORY_MODEL
 from .nz import shift_nz_all
 from .sims import ccl_cosmology
 
@@ -103,7 +105,7 @@ class Theory:
     Theory C_ell of one cosmology. The pyccl Cosmology (and its P(k)) is built once, so calls at
     several Delta z only redo the projection.
 
-        th = Theory(cosmology_params(ID), model='halofit_bias')
+        th = Theory(cosmology_params(ID))           # model: config.THEORY_MODEL unless given (one of MODELS)
         cl = th(nz, ellmax, delta_z)      # (n_bins, n_bins, ellmax + 1)
 
     HMcode models, ell <= L_LIMBER:  C_ij(Delta z) = C^Limber_ij(Delta z) sqrt(R_i R_j),
@@ -119,7 +121,7 @@ class Theory:
     ell = 10; a 2-sigma Delta z changes it by <= 1% at ell = 2, <= 0.03% at ell >= 20); crosses below exact
     by 2-7% at ell 2-9, <= 2% at 10-29, <= 0.6% at 30-100 (<= 0.1 of the cosmic variance of one C_ij).
     """
-    def __init__(self, cosmo_params, model='halofit_bias'):
+    def __init__(self, cosmo_params, model=THEORY_MODEL):
         if model not in MODELS:
             raise ValueError(f'model must be one of {MODELS}')
         self.model = model

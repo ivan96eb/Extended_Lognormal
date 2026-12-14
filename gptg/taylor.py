@@ -13,7 +13,7 @@ Gradients use central differences with step eps, Hessians with step eps_hess:
     h_10 = (f(+,+) - f(+,-) - f(-,+) + f(-,-)) / (4 eps_hess^2).
 The fitted G3 params are noise-dominated for steps below ~1e-5 (fit tolerance), hence eps = 1e-3.
 
-Same output (keys and values) as taylor_coefficients in build_training_set_old_approach.py.
+Same output (keys and values) as taylor_coefficients in build_training_set_old_approach.py (removed in ecdfe0a).
 """
 import numpy as np
 

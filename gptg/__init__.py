@@ -7,9 +7,10 @@ Modules
     config        paths of the inputs on /spiff
     nz            source n(z) and photo-z shifts
     sims          Gower St sims: shells loaded once, kappa_hr(Delta z), fit target and kappa_lp_pix
-    theory        theory C_ell of kappa: 'halofit_bias' (current training data), 'hmcode_kappa', or
-                  'hmcode_corrected' (HMcode x per-cosmology correction from cl_correction.ipynb)
-    g3           the G3 transform, its variance constraint and the fit to a kappa map
+    theory        theory C_ell of kappa: 'hmcode_corrected' (the default, config.THEORY_MODEL: HMcode x
+                  per-cosmology correction from cl_correction.ipynb), 'hmcode_kappa', or 'halofit_bias'
+                  (legacy: the theory of the older training sets)
+    g3            the G3 transform, its variance constraint and the fit to a kappa map
     cl_transform  C_ell of kappa -> C_ell of the Gaussian field (via the correlation functions)
     mocks         the forward model: cl_G + G3 params -> low-passed, pixel-window-convolved kappa mocks
     calibrate     (a, b) calibration so the low-passed mocks have the PDF of kappa_lp_pix
@@ -23,4 +24,8 @@ Exploration (not used by build_training_set.py)
     source_clustering  observed shear with source clustering (and optionally IA)
 
 build_training_set.py (repo root) runs training for all sims and stacks the result for KaRMMa.
+
+Docstrings that say 'same output as fitter.<...>' or name build_training_set_old_approach.py refer to the
+code each module was checked against, bit for bit. Both were removed (old builder: ecdfe0a; fitter/: 12a0bc4)
+and remain in the git history.
 """

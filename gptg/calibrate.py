@@ -13,8 +13,8 @@ and mocks of this bin alone (only its auto cl_G matters for its one-point PDF). 
 N_CAL white-noise realizations at every evaluation, so the objective is a smooth function of (a, b),
 minimized with Nelder-Mead from the fitted (a, b).
 
-The white noise is drawn with hp.synalm (seed CAL_SEED), as in build_training_set_old_approach.py,
-so the calibration shifts stored in the training data can be reproduced.
+The white noise is drawn with hp.synalm (seed CAL_SEED), as in build_training_set_old_approach.py
+(removed in ecdfe0a), so the calibration shifts stored in the training data can be reproduced.
 """
 import numpy as np
 import healpy as hp
