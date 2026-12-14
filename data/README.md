@@ -5,6 +5,9 @@ cosmology table and the DES Y3 n(z). With these two files and `environment.yml`,
 `training_data_G3_hmcode_corrected` is reproduced bit for bit from those three sources (checked for ID 44 on
 2026-12-14: the rebuilt `cosmo_044.npz`, and its row of the stacked file, are identical to the originals).
 
+These are backups: the code reads the originals on `/spiff` (`gptg/config.py`). To use the copies, point
+`PW_PATH` and `CORRECTION_PATH` in `gptg/config.py` at them.
+
 | File | What | Copy of | sha256 |
 |---|---|---|---|
 | `pixwin_Nside_256.npy` | Empirical effective pixel window W_ell of the Nside-256 mocks (pixelization + aliasing), ell = 0..767 | `config.PW_PATH` | `2c98e36819dfcb1d36fc4429c0582cc737cfefbb000b0ebc4210b7995031368e` |

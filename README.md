@@ -37,8 +37,8 @@ Environment: `ccl-env-dev` (pyccl 3.2.1, healpy, numpy, scipy, h5py; torch for t
 
 Reproducibility: the only external inputs are the Gower St sims (`SIM_DIR`), their cosmology table (`COSMO_PATH`)
 and the DES Y3 n(z) (`NZ_PATH`). The pixel window and the C_ell correction are derived from them; exact copies are
-in `data/`. With those and `environment.yml`, `build_training_set.py` reproduces the training set bit for bit
-(checked for ID 44).
+in `data/` (backups: `config.py` reads the `/spiff` originals). With those and `environment.yml`,
+`build_training_set.py` reproduces the training set bit for bit (checked for ID 44).
 
 ```bash
 python build_training_set.py                  # all sims; safe to re-run, skips what is done
