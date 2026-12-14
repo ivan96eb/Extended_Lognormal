@@ -22,6 +22,7 @@ Contents
     y_maps            cl_G -> y maps (draws x_lm if none given)
     kappa_maps        y maps -> G3(y) per bin
     pixel_window      W_ell of the mocks: the empirical effective window (pixelization + aliasing)
+    smooth_window     de-noise a measured window (log-bin average + linear interpolation); make_pixel_window.py
     pixwin_filter     pixel window evaluated at each alm index up to l_lp
     lowpass_pixwin    kappa map -> low-passed, pixel-window-convolved kappa map
     mock              all of the above: cl_G, params -> kappa mocks
@@ -30,6 +31,7 @@ Same output as fitter.mocker.get_y_maps + get_kappa_pixwin for the same np.rando
 """
 import numpy as np
 import healpy as hp
+from scipy.interpolate import interp1d
 from .g3 import G3
 from .config import PW_PATH
 
@@ -85,6 +87,22 @@ def pixel_window(nside, lmax, path=PW_PATH):
     if len(w) != 3 * nside or lmax >= len(w):
         raise ValueError(f'{path} has {len(w)} multipoles: not a window for Nside {nside} up to lmax {lmax}')
     return w[:lmax + 1]
+
+
+def smooth_window(w, n_ellbin=30):
+    """
+    De-noise a measured window w (ell = 0 .. lmax): average it in n_ellbin log-spaced ell bins from ell = 2 to lmax
+    (rounded integer edges, duplicates dropped; bin [l0, l1) at ell (l0 + l1 - 1) / 2), then interpolate linearly
+    through the bin values at every ell, extrapolating linearly outside them. Bins with values <= 0 or non-finite
+    are skipped. Used by make_pixel_window.py; same output as smooth_pixwin in archive/pixwin.py.
+    """
+    lmax  = len(w) - 1
+    edges = np.unique(np.clip(np.round(np.logspace(np.log10(2), np.log10(lmax), n_ellbin + 1)).astype(int), 0, lmax))
+    l0, l1 = edges[:-1], edges[1:]
+    w_bin  = np.array([np.mean(w[a:b]) if b > a else w[a] for a, b in zip(l0, l1)])
+    ell_bin = np.where(l1 > l0, 0.5 * (l0 + l1 - 1), l0)
+    ok = (w_bin > 0) & np.isfinite(w_bin)
+    return interp1d(ell_bin[ok], w_bin[ok], kind='linear', fill_value='extrapolate')(np.arange(lmax + 1))
 
 
 def pixwin_filter(pixwin, l_lp):

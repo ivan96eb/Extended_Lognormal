@@ -20,6 +20,7 @@ NZ_PATH    = '/spiff/ivanespinoza/KaRMMa_data/source_distributions/desy3/'     #
 BIAS_PATH  = '/spiff/ivanespinoza/KaRMMa_data/photo_z_derivatives/bias.npy'    # sim / theory ratio of the 'halofit_bias' theory only
 CORRECTION_PATH = '/spiff/ivanespinoza/KaRMMa_data/cl_correction/hmcode_correction.npz'   # b(ell; theta) of 'hmcode_corrected' (cl_correction.ipynb, step 8)
 # Effective window W_ell of the Nside-256 mocks (read by gptg.mocks.pixel_window): pixelization + aliasing from
-# ell' > 767, measured (get_pixwin.ipynb: Nside-4096 Gaussian field, bin-1 spectrum, ud_graded to 256). Same file as
+# ell' > 767, measured from an Nside-4096 Gaussian field (ID 44 bin-1 spectrum) ud_graded to 256: made by
+# archive/get_pixwin.ipynb (unseeded); make_pixel_window.py is the maintained, seeded version. Same file as
 # KaRMMa's coverage runs. The Nside-1024 window of the C_ell correction b(ell; theta) is healpy's (cl_correction.ipynb).
 PW_PATH    = '/spiff/ivanespinoza/KaRMMa_data/pixel_window_functions/pixwin_Nside_256.npy'
